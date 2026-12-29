@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiffShield — Transformer &amp; Busbar Differential Protection | Trueamin</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="bay.css" />
+</head>
+<body>
+  <div class="bay-shell">
+    <div class="oil-strip"></div>
+    <header class="bay-top">
+      <div class="brand">
+        <div class="bat-crest" aria-label="Trueamin bat emblem">
+          <svg viewBox="0 0 120 52" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 4 Q17 1 36 4 C32 12 41 16 53 15 L54 2 L58 9 H62 L66 2 L67 15 C79 16 88 12 84 4 Q103 1 120 4 Q100 10 101 29 Q87 23 85 36 Q70 28 60 51 Q50 28 35 36 Q33 23 19 29 Q20 10 0 4Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name"><span class="ds">DIFF</span>SHIELD <span style="color:#38735b;">//</span> ANSI 87T · 87B</div>
+          <div class="brand-sub">DUAL-SLOPE DIFFERENTIAL · Dyn11 COMPENSATION · H2/H5 RESTRAINT · 87Q · 64REF · 24 · <span class="ta">TRUEAMIN</span></div>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="tx-chip">125 MVA 230/63 kV · Dyn11</span>
+        <span class="verdict-chip" id="verdictChip">STABLE_RESTRAINED</span>
+      </div>
+    </header>
+
+    <nav class="bay-nav" role="tablist">
+      <div class="tabs">
+        <button class="tab active" data-view="slope" type="button">[01] DUAL-SLOPE 87T</button>
+        <button class="tab" data-view="waves" type="button">[02] WAVEFORMS &amp; HARM</button>
+        <button class="tab" data-view="vec" type="button">[03] VECTOR MATRIX</button>
+        <button class="tab" data-view="aux" type="button">[04] 87Q · 64REF · 24</button>
+        <button class="tab" data-view="bus" type="button">[05] BUSBAR 87B</button>
+        <button class="tab" data-view="mat" type="button">[06] 7-CASE MATRIX</button>
+        <button class="tab" data-view="exp" type="button">[07] EXPORTS &amp; LOG</button>
+      </div>
+      <div class="nav-actions">
+        <select class="ds-sel" id="scenarioSel" style="width:270px;"></select>
+        <a class="btn amber" href="/api/export?format=matlab">MATLAB .M</a>
+      </div>
+    </nav>
+
+    <main class="workspace">
+      <section class="kpis">
+        <div class="kpi cr"><div class="kl">DIFF. CURRENT I_d</div><div class="kv" id="kId">0.00 pu</div><div class="ku" id="kThr">thr 0.00 pu</div></div>
+        <div class="kpi cy"><div class="kl">BIAS CURRENT I_b</div><div class="kv" style="color:var(--cyan);" id="kIb">0.00 pu</div><div class="ku" id="kVg">Dyn11</div></div>
+        <div class="kpi am"><div class="kl">2ND HARM. (INRUSH)</div><div class="kv" style="color:var(--amber);" id="kH2">0%</div><div class="ku" id="kH2Thr">blk &ge;15%</div></div>
+        <div class="kpi vl"><div class="kl">5TH HARM. (OVERFLUX)</div><div class="kv" style="color:var(--violet);" id="kH5">0%</div><div class="ku" id="kA24">ANSI 24</div></div>
+        <div class="kpi"><div class="kl">87Q NEG-SEQ DIFF</div><div class="kv" id="k87q">0.00 pu</div><div class="ku" id="k87qS">—</div></div>
+        <div class="kpi"><div class="kl">64REF EARTH DIFF</div><div class="kv" id="k64">0.00 pu</div><div class="ku" id="k64S">—</div></div>
+      </section>
+
+      <!-- [01] DUAL-SLOPE 87T PLANE & LIVE SETTING TUNER -->
+      <section class="view active" id="view-slope">
+        <div class="main-split">
+          <div class="panel">
+            <div class="ph"><span>ANSI 87T DUAL-SLOPE PERCENTAGE DIFFERENTIAL PLANE (I_d vs I_b)</span><span class="sub" id="locusMeta">—</span></div>
+            <canvas class="ds-cv" id="cvSlope" width="900" height="430" style="height:430px;"></canvas>
+          </div>
+          <div class="panel">
+            <div class="ph"><span>LIVE 87T RELAY SETTINGS</span><span class="sub">REAL-TIME RE-EVAL</span></div>
+            <div class="ctrl-line"><span>Slope k1: <b id="vK1" style="color:var(--amber);">30%</b></span><input type="range" id="sK1" min="0.15" max="0.50" step="0.05" value="0.30" /></div>
+            <div class="ctrl-line"><span>Slope k2: <b id="vK2" style="color:var(--amber);">75%</b></span><input type="range" id="sK2" min="0.40" max="1.00" step="0.05" value="0.75" /></div>
+            <div class="ctrl-line"><span>H2 Block: <b id="vH2" style="color:var(--amber);">15%</b></span><input type="range" id="sH2" min="8" max="35" step="1" value="15" /></div>
+            <div class="ctrl-line"><span>H5 Block: <b id="vH5" style="color:var(--violet);">35%</b></span><input type="range" id="sH5" min="15" max="55" step="1" value="35" /></div>
+            <div class="ctrl-line"><span>Vector Grp:</span><select class="ds-sel" id="sVg"><option>Dyn11</option><option>Dyn1</option><option>Yd1</option><option>Ynyn0</option><option>Dd0</option></select></div>
+            <label class="chk-line"><input type="checkbox" id="cSlope2" checked /> Enable Slope-2 CT-Sat Stabilizer</label>
+            <label class="chk-line"><input type="checkbox" id="cHarm" checked /> Enable H2/H5 Harmonic Restraint</label>
+            <label class="chk-line"><input type="checkbox" id="cCross" checked /> Enable 3-Phase Cross-Blocking</label>
+            <button class="btn emerald" id="applyBtn" type="button" style="width:100%;justify-content:center;margin:6px 0 10px;">APPLY &amp; RE-SIMULATE</button>
+            <div class="ph"><span>PHASE VERDICTS</span><span class="sub">A · B · C</span></div>
+            <div id="phaseCards" style="font-family:var(--mono);font-size:10px;line-height:1.7;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [02] 3-PHASE WAVEFORMS & HARMONIC SPECTRUM -->
+      <section class="view" id="view-waves">
+        <div class="panel" style="margin-bottom:10px;">
+          <div class="ph"><span>HV &amp; LV WINDING CURRENTS (p.u. · 10 CYCLES / 200 ms)</span><span class="sub">EVENT ONSET @ 40 ms</span></div>
+          <canvas class="ds-cv" id="cvWaves" width="1320" height="230" style="height:230px;"></canvas>
+        </div>
+        <div class="panel">
+          <div class="ph"><span>DIFFERENTIAL CURRENT HARMONIC SPECTRUM (H1..H7)</span><span class="sub" id="harmSub">—</span></div>
+          <canvas class="ds-cv" id="cvHarm" width="1320" height="210" style="height:210px;"></canvas>
+        </div>
+      </section>
+
+      <!-- [03] VECTOR-GROUP COMPENSATION MATRIX -->
+      <section class="view" id="view-vec">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="ph"><span>IEC 60076 3×3 LV COMPENSATION MATRIX</span><span class="sub" id="matGrp">Dyn11</span></div>
+            <div style="text-align:center;padding:18px 0;">
+              <div class="mat-box" id="matBox"></div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:12px;">I_LV,comp = M · I_LV &nbsp;(removes I_0 &amp; cancels +30° Dyn11 lead)</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="ph"><span>COMMISSIONING MISMATCH TEST (+8 OLTC TAP)</span><span class="sub">HEALTHY LOAD</span></div>
+            <div id="mismatchBox" style="background:var(--void);border:1px solid var(--grid);padding:14px;font-family:var(--mono);font-size:10.8px;line-height:1.9;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [04] AUXILIARY WINDING PROTECTION (87Q / 64REF / ANSI 24) -->
+      <section class="view" id="view-aux">
+        <div class="grid-3">
+          <div class="panel" style="border-top:3px solid var(--cyan);"><div class="ph"><span>ANSI 87Q NEG-SEQ DIFF</span><span class="sub">TURN-TO-TURN</span></div><div id="box87q" style="font-family:var(--mono);font-size:11px;line-height:1.9;"></div></div>
+          <div class="panel" style="border-top:3px solid var(--amber);"><div class="ph"><span>ANSI 64REF EARTH FAULT</span><span class="sub">NEUTRAL-END</span></div><div id="box64ref" style="font-family:var(--mono);font-size:11px;line-height:1.9;"></div></div>
+          <div class="panel" style="border-top:3px solid var(--violet);"><div class="ph"><span>ANSI 24 OVEREXCITATION</span><span class="sub">V / f FLUX</span></div><div id="box24" style="font-family:var(--mono);font-size:11px;line-height:1.9;"></div></div>
+        </div>
+      </section>
+
+      <!-- [05] BUSBAR DIFFERENTIAL (ANSI 87B) -->
+      <section class="view" id="view-bus">
+        <div class="panel">
+          <div class="ph"><span>4-BAY 230 kV LOW-IMPEDANCE BUSBAR DIFFERENTIAL (ANSI 87B + CHECK ZONE)</span><span class="sub" id="busVerdict">—</span></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-family:var(--mono);font-size:10px;">
+            <select class="ds-sel" id="busSel">
+              <option value="external_f3_sat">External Feeder Fault w/ Bay-3 CT Sat</option>
+              <option value="internal_bus_fault">Internal Busbar Z1 Fault</option>
+              <option value="normal_load">Balanced Normal Load</option>
+            </select>
+            <span>Slope k: <b id="vBusK">0.50</b> <input type="range" id="sBusK" min="0.20" max="0.85" step="0.05" value="0.50" style="vertical-align:middle;" /></span>
+            <label class="chk-line" style="margin:0;"><input type="checkbox" id="cBusCz" checked /> Check-Zone Supervision</label>
+            <button class="btn emerald" id="runBusBtn" type="button">EVALUATE 87B</button>
+          </div>
+          <canvas class="ds-cv" id="cvBus" width="1320" height="270" style="height:270px;"></canvas>
+        </div>
+      </section>
+
+      <!-- [06] 7-SCENARIO VERIFICATION MATRIX -->
+      <section class="view" id="view-mat">
+        <div class="panel">
+          <div class="ph"><span>7-SCENARIO PROTECTION VERIFICATION MATRIX</span><span class="sub">CLICK ROW TO LOAD</span></div>
+          <div class="tbl-wrap"><table class="ds-tbl"><thead><tr><th>SCENARIO</th><th>I_b (pu)</th><th>I_d (pu)</th><th>H2 %</th><th>H5 %</th><th>87T</th><th>87Q</th><th>64REF</th><th>ANSI 24</th><th>VERDICT</th></tr></thead><tbody id="matBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- [07] EXPORTS & HISTORY -->
+      <section class="view" id="view-exp">
+        <div class="panel" style="margin-bottom:11px;">
+          <div class="ph"><span>ENGINEERING EXPORTS</span><span class="sub">6 FORMATS</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn amber" href="/api/export?format=matlab">MATLAB .M</a>
+            <a class="btn cyan" href="/api/export?format=latex">LATEX .TEX</a>
+            <a class="btn emerald" href="/api/export?format=md">REPORT .MD</a>
+            <a class="btn" href="/api/export?format=csv">TRAJECTORY .CSV</a>
+            <a class="btn crimson" href="/api/export?format=sarif">SARIF 2.1</a>
+            <a class="btn" href="/api/export?format=json">FULL .JSON</a>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span>RUN HISTORY (SQLITE3 WAL)</span><span class="sub">RECENT</span></div>
+          <div class="tbl-wrap" style="max-height:260px;"><table class="ds-tbl"><thead><tr><th>ID</th><th>SCENARIO</th><th>I_b</th><th>I_d</th><th>VERDICT</th></tr></thead><tbody id="histBody"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bay-foot">
+      <div class="sig">
+        <svg viewBox="0 0 120 52" xmlns="http://www.w3.org/2000/svg"><path d="M0 4 Q17 1 36 4 C32 12 41 16 53 15 L54 2 L58 9 H62 L66 2 L67 15 C79 16 88 12 84 4 Q103 1 120 4 Q100 10 101 29 Q87 23 85 36 Q70 28 60 51 Q50 28 35 36 Q33 23 19 29 Q20 10 0 4Z"/></svg>
+        <span>TRUEAMIN // DIFFSHIELD v1.0.0</span>
+      </div>
+      <div>PURE PYTHON STDLIB · ANSI 87T / 87B / 87Q / 64REF / 24 · IEC 60076 Dyn11</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="plane87.js"></script>
+  <script src="bay_app.js"></script>
+</body>
+</html>
